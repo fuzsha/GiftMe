@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gift Me!!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fff7f3; --card:#ffffff; --ink:#3a2530; --muted:#8c7580; --line:#f0dfe0;
+    --accent:#e0446a; --accent-2:#ff8a5c; --ok:#2f9e6e; --ok-bg:#e8f6ef;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#1d1318; --card:#291b22; --ink:#fbeaee; --muted:#b79aa5; --line:#41292f; --ok-bg:#183328; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:radial-gradient(1200px 500px at 50% -120px, color-mix(in srgb,var(--accent) 16%, transparent), transparent), var(--bg);
+    color:var(--ink); font-family:'Nunito',system-ui,sans-serif; min-height:100vh;
+  }
+  .wrap{max-width:640px; margin:0 auto; padding:36px 18px 80px}
+  header{text-align:center; margin-bottom:26px}
+  h1{
+    font-family:'Fraunces',Georgia,serif; font-weight:800; font-size:clamp(40px,10vw,60px); margin:0; line-height:1;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2)); -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .sub{color:var(--muted); margin:10px 0 0; font-weight:600}
+  .stats{display:flex; gap:10px; justify-content:center; margin-top:16px; flex-wrap:wrap}
+  .pill{background:var(--card); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:14px; font-weight:700}
+  .pill b{color:var(--accent)}
+
+  form.add{
+    display:grid; grid-template-columns:1fr auto; gap:10px; background:var(--card);
+    border:1px solid var(--line); border-radius:18px; padding:14px; box-shadow:0 6px 24px rgba(224,68,106,.07);
+  }
+  form.add .full{grid-column:1 / -1}
+  input[type=text]{
+    width:100%; font:inherit; color:var(--ink); background:transparent; border:1.5px solid var(--line);
+    border-radius:12px; padding:12px 14px; outline:none;
+  }
+  input[type=text]:focus{border-color:var(--accent)}
+  input::placeholder{color:var(--muted)}
+  button{font:inherit; cursor:pointer}
+  .btn{
+    background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:#fff; border:0; font-weight:800;
+    border-radius:12px; padding:12px 20px;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn[disabled]{opacity:.5; cursor:default}
+
+  h2{font-family:'Fraunces',Georgia,serif; font-size:20px; margin:30px 4px 10px; display:flex; align-items:center; gap:8px}
+  ul{list-style:none; margin:0; padding:0; display:grid; gap:10px}
+  li.item{
+    display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--line);
+    border-radius:16px; padding:14px 14px 14px 16px; animation:pop .25s ease;
+  }
+  @keyframes pop{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+  .tick{
+    flex:none; width:32px; height:32px; border-radius:50%; border:2.5px solid var(--accent); background:transparent;
+    display:grid; place-items:center; color:#fff; transition:.15s;
+  }
+  .tick svg{width:18px; height:18px; opacity:0; transform:scale(.4); transition:.15s}
+  .tick:hover{background:color-mix(in srgb,var(--accent) 14%, transparent)}
+  li.done .tick{background:var(--ok); border-color:var(--ok)}
+  li.done .tick svg{opacity:1; transform:none}
+  .txt{flex:1; min-width:0}
+  .title{font-weight:800; overflow-wrap:anywhere}
+  .note{color:var(--muted); font-size:14px; margin-top:2px; overflow-wrap:anywhere}
+  li.done{background:var(--ok-bg); border-color:transparent}
+  li.done .title{text-decoration:line-through; text-decoration-thickness:2px; opacity:.7}
+  .when{font-size:12px; color:var(--ok); font-weight:700; margin-top:3px}
+  .del{
+    flex:none; background:transparent; border:0; color:var(--muted); width:34px; height:34px; border-radius:10px; font-size:18px;
+  }
+  .del:hover{background:color-mix(in srgb,var(--accent) 12%, transparent); color:var(--accent)}
+  .confirm{display:flex; gap:6px; flex:none}
+  .confirm button{border:0; border-radius:10px; padding:7px 11px; font-weight:800; font-size:13px}
+  .yes{background:var(--accent); color:#fff}
+  .no{background:var(--line); color:var(--ink)}
+  .empty{text-align:center; color:var(--muted); padding:22px; border:2px dashed var(--line); border-radius:16px}
+  .msg{margin-top:14px; padding:10px 14px; border-radius:12px; font-size:14px; font-weight:700; text-align:center}
+  .msg.warn{background:#fff1d6; color:#7a5200}
+  .msg.err{background:#ffe1e6; color:#9b1c36}
+  footer{text-align:center; color:var(--muted); font-size:13px; margin-top:40px}
+  .setup,.share{margin-top:14px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; display:grid; gap:10px}
+  .setup p{margin:0}
+  .setup details{color:var(--muted)}
+  .setup details input{margin-top:8px}
+  .share span{font-weight:700; font-size:14px}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Gift Me!!</h1>
+    <p class="sub">Things I'd love. Tick it when you've given it. 💝</p>
+    <div class="stats">
+      <span class="pill">Still wished: <b id="cWish">0</b></span>
+      <span class="pill">Given: <b id="cDone">0</b></span>
+    </div>
+  </header>
+
+  <form class="add" id="addForm" autocomplete="off">
+    <input type="text" id="title" placeholder="Add a gift idea…" maxlength="120" required>
+    <button class="btn" id="addBtn" type="submit">Add</button>
+    <input type="text" id="note" class="full" placeholder="Note, size, colour or link (optional)" maxlength="300">
+  </form>
+  <div id="status" class="msg warn" hidden></div>
+  <div id="setup" class="setup" hidden>
+    <p><b>First time here?</b> Create your shared list. After that you will get a private link to send to your wife.</p>
+    <button class="btn" id="createBtn" type="button">Create our list</button>
+    <details><summary>Already have a list ID?</summary>
+      <input type="text" id="manualId" placeholder="Paste list link or ID">
+      <button class="btn" id="manualBtn" type="button" style="margin-top:8px">Connect</button>
+    </details>
+  </div>
+  <div id="shareBox" class="share" hidden>
+    <span>🔗 Private link for your wife:</span>
+    <input type="text" id="shareLink" readonly>
+    <button class="btn" id="copyBtn" type="button">Copy</button>
+  </div>
+
+  <h2>🎁 Wish list</h2>
+  <ul id="wishList"></ul>
+  <div id="wishEmpty" class="empty" hidden>Nothing here yet. Add your first wish above.</div>
+
+  <h2>✅ Already given</h2>
+  <ul id="doneList"></ul>
+  <div id="doneEmpty" class="empty" hidden>Nothing ticked yet.</div>
+
+  <footer>Made with love · Gift Me!!</footer>
+</div>
+
+<script>
+(function(){
+  var API = 'https://jsonblob.com/api/jsonBlob/';
+  var $ = function(id){ return document.getElementById(id); };
+  var items = [];
+  var blobId = null;
+  var confirmId = null;
+  var loaded = false;
+  var queue = Promise.resolve();
+
+  function setStatus(text, kind){
+    var el = $('status');
+    if(!text){ el.hidden = true; return; }
+    el.textContent = text; el.className = 'msg ' + (kind || 'warn'); el.hidden = false;
+  }
+  function fmt(ts){
+    if(!ts) return '';
+    try{ return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }catch(e){ return ''; }
+  }
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  function row(it){
+    var li = document.createElement('li');
+    li.className = 'item' + (it.given ? ' done' : '');
+    var tick = document.createElement('button');
+    tick.className = 'tick'; tick.type = 'button';
+    tick.setAttribute('aria-label', it.given ? 'Mark as not given' : 'Mark as given');
+    tick.innerHTML = CHECK;
+    tick.addEventListener('click', function(){ toggle(it.id); });
+    li.appendChild(tick);
+    var txt = document.createElement('div'); txt.className = 'txt';
+    var t = document.createElement('div'); t.className = 'title'; t.textContent = it.title || ''; txt.appendChild(t);
+    if(it.note){ var n = document.createElement('div'); n.className = 'note'; n.textContent = it.note; txt.appendChild(n); }
+    if(it.given && it.givenAt){ var w = document.createElement('div'); w.className = 'when'; w.textContent = 'Given ' + fmt(it.givenAt); txt.appendChild(w); }
+    li.appendChild(txt);
+    if(confirmId === it.id){
+      var c = document.createElement('div'); c.className = 'confirm';
+      var y = document.createElement('button'); y.className = 'yes'; y.type = 'button'; y.textContent = 'Delete';
+      y.addEventListener('click', function(){ confirmId = null; remove(it.id); });
+      var n2 = document.createElement('button'); n2.className = 'no'; n2.type = 'button'; n2.textContent = 'Keep';
+      n2.addEventListener('click', function(){ confirmId = null; render(); });
+      c.appendChild(y); c.appendChild(n2); li.appendChild(c);
+    } else {
+      var d = document.createElement('button');
+      d.className = 'del'; d.type = 'button'; d.textContent = '✕'; d.setAttribute('aria-label','Remove');
+      d.addEventListener('click', function(){ confirmId = it.id; render(); });
+      li.appendChild(d);
+    }
+    return li;
+  }
+
+  function render(){
+    var wish = items.filter(function(i){ return !i.given; }).sort(function(a,b){ return (a.createdAt||0)-(b.createdAt||0); });
+    var done = items.filter(function(i){ return i.given; }).sort(function(a,b){ return (b.givenAt||0)-(a.givenAt||0); });
+    var wl = $('wishList'), dl = $('doneList');
+    wl.textContent = ''; dl.textContent = '';
+    wish.forEach(function(i){ wl.appendChild(row(i)); });
+    done.forEach(function(i){ dl.appendChild(row(i)); });
+    $('wishEmpty').hidden = !(loaded && wish.length === 0);
+    $('doneEmpty').hidden = !(loaded && done.length === 0);
+    $('cWish').textContent = wish.length;
+    $('cDone').textContent = done.length;
+  }
+
+  /* ---------- storage (jsonblob.com) ---------- */
+  function parseId(s){
+    s = (s || '').trim();
+    var m = s.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+    if(m) return m[1].toLowerCase();
+    return /^[A-Za-z0-9_-]{8,}$/.test(s) ? s : null;
+  }
+  function remoteGet(){
+    return fetch(API + blobId, { headers:{ 'Accept':'application/json' }, cache:'no-store' }).then(function(r){
+      if(!r.ok) throw new Error('get ' + r.status);
+      return r.json();
+    }).then(function(d){ return (d && Array.isArray(d.items)) ? d.items : []; });
+  }
+  function remotePut(list){
+    return fetch(API + blobId, {
+      method:'PUT',
+      headers:{ 'Content-Type':'application/json', 'Accept':'application/json' },
+      body: JSON.stringify({ items: list })
+    }).then(function(r){ if(!r.ok) throw new Error('put ' + r.status); });
+  }
+  function apply(list){
+    items = list; loaded = true;
+    lsSet('giftme_cache', JSON.stringify(list));
+    render();
+  }
+  function refresh(){
+    if(!blobId) return Promise.resolve();
+    return remoteGet().then(function(list){
+      if(JSON.stringify(list) !== JSON.stringify(items)) apply(list);
+      else if(!loaded){ loaded = true; render(); }
+      setStatus('');
+    }).catch(function(){ setStatus('Cannot reach the list right now. Showing the last saved copy.', 'err'); });
+  }
+  /* read latest, change it, write back: keeps both phones' edits */
+  function mutate(fn){
+    if(!blobId) return;
+    queue = queue.then(function(){
+      return remoteGet().then(function(list){
+        var next = fn(list.slice());
+        apply(next);
+        return remotePut(next);
+      }).then(function(){ setStatus(''); })
+        .catch(function(){ setStatus('Could not save. Check your internet and try again.', 'err'); return refresh(); });
+    });
+    return queue;
+  }
+  function toggle(id){
+    mutate(function(list){
+      list.forEach(function(i){ if(i.id === id){ i.given = !i.given; i.givenAt = i.given ? Date.now() : null; } });
+      return list;
+    });
+  }
+  function remove(id){
+    mutate(function(list){ return list.filter(function(i){ return i.id !== id; }); });
+  }
+  function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+
+  $('addForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    if(!blobId){ setStatus('Create or connect your list first (below).', 'warn'); return; }
+    var title = $('title').value.trim();
+    if(!title) return;
+    var note = $('note').value.trim();
+    $('title').value = ''; $('note').value = ''; $('title').focus();
+    mutate(function(list){
+      list.push({ id:newId(), title:title, note:note, given:false, givenAt:null, createdAt:Date.now() });
+      return list;
+    });
+  });
+
+  /* ---------- setup / sharing ---------- */
+  function shareUrl(){
+    return location.origin + location.pathname + '?b=' + blobId;
+  }
+  function connected(id){
+    blobId = id; lsSet('giftme_blob', id);
+    $('setup').hidden = true;
+    $('shareLink').value = shareUrl();
+    $('shareBox').hidden = false;
+    history.replaceState(null, '', location.pathname);
+    var cached = lsGet('giftme_cache');
+    if(cached){ try{ items = JSON.parse(cached) || []; loaded = true; render(); }catch(e){} }
+    refresh();
+  }
+  $('createBtn').addEventListener('click', function(){
+    var b = $('createBtn'); b.disabled = true;
+    fetch(API, { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body: JSON.stringify({ items: [] }) })
+      .then(function(r){
+        if(!r.ok) throw new Error('create ' + r.status);
+        var loc = r.headers.get('Location') || r.headers.get('X-jsonblob') || '';
+        var id = parseId(loc);
+        if(!id) throw new Error('noid');
+        connected(id);
+      }).catch(function(e){
+        setStatus(e && e.message === 'noid'
+          ? 'The list was created but the browser cannot read its ID. Open the "Already have a list ID?" box and follow the README (Option B).'
+          : 'Could not create the list. Check your internet and try again.', 'err');
+      }).then(function(){ b.disabled = false; });
+  });
+  $('manualBtn').addEventListener('click', function(){
+    var id = parseId($('manualId').value);
+    if(!id){ setStatus('That does not look like a list link or ID.', 'err'); return; }
+    connected(id);
+  });
+  $('copyBtn').addEventListener('click', function(){
+    var inp = $('shareLink');
+    inp.select();
+    try{ navigator.clipboard.writeText(inp.value); }catch(e){ try{ document.execCommand('copy'); }catch(_){} }
+    $('copyBtn').textContent = 'Copied!';
+    setTimeout(function(){ $('copyBtn').textContent = 'Copy'; }, 1500);
+  });
+  $('shareLink').addEventListener('focus', function(){ this.select(); });
+
+  /* ---------- start ---------- */
+  var q = null;
+  try{ q = new URLSearchParams(location.search).get('b'); }catch(e){}
+  var start = parseId(q) || parseId(lsGet('giftme_blob'));
+  if(start){ connected(start); }
+  else { $('setup').hidden = false; render(); }
+
+  setInterval(function(){ if(!document.hidden) refresh(); }, 10000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) refresh(); });
+})();
+</script>
+</body>
+</html>
