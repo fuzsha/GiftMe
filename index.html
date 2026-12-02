@@ -16,12 +16,12 @@
   html,body{margin:0}
   body{
     background:radial-gradient(1200px 500px at 50% -120px, color-mix(in srgb,var(--accent) 16%, transparent), transparent), var(--bg);
-    color:var(--ink); font-family:'Lucida Handwriting','Lucida Calligraphy','Segoe Script','Brush Script MT',cursive; min-height:100vh;
+    color:var(--ink); font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; min-height:100vh;
   }
   .wrap{max-width:640px; margin:0 auto; padding:36px 18px 80px}
   header{text-align:center; margin-bottom:26px}
   h1{
-    font-family:'Lucida Handwriting','Lucida Calligraphy','Segoe Script','Brush Script MT',cursive; font-weight:400; font-size:clamp(34px,9vw,52px); margin:0; line-height:1.25;
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-weight:800; font-size:clamp(38px,10vw,56px); margin:0; line-height:1.1;
     background:linear-gradient(90deg,var(--accent),var(--accent-2)); -webkit-background-clip:text; background-clip:text; color:transparent;
   }
   .sub{color:var(--muted); margin:10px 0 0; font-weight:600}
@@ -48,7 +48,7 @@
   .btn:active{transform:scale(.97)}
   .btn[disabled]{opacity:.5; cursor:default}
 
-  h2{font-family:'Lucida Handwriting','Lucida Calligraphy','Segoe Script','Brush Script MT',cursive; font-size:20px; margin:30px 4px 10px; display:flex; align-items:center; gap:8px}
+  h2{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:20px; margin:30px 4px 10px; display:flex; align-items:center; gap:8px}
   ul{list-style:none; margin:0; padding:0; display:grid; gap:10px}
   li.item{
     display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--line);
@@ -82,8 +82,6 @@
   .msg.warn{background:#fff1d6; color:#7a5200}
   .msg.err{background:#fde4e4; color:#9b1c1c}
   footer{text-align:center; color:var(--muted); font-size:13px; margin-top:40px}
-  .shareBtn{cursor:pointer; color:var(--ink); font-family:inherit}
-  .shareBtn:hover{border-color:var(--accent)}
   .note a{color:var(--accent); font-weight:700; text-decoration:underline; overflow-wrap:anywhere}
   [hidden]{display:none !important}
 </style>
@@ -96,7 +94,6 @@
     <div class="stats">
       <span class="pill">Still wished: <b id="cWish">0</b></span>
       <span class="pill">Given: <b id="cDone">0</b></span>
-      <button class="pill shareBtn" id="shareBtn" type="button" hidden>🔗 Share with my wife</button>
     </div>
   </header>
 
@@ -121,10 +118,12 @@
 
 <script>
 (function(){
-  var API = 'https://jsonblob.com/api/jsonBlob/';
+  // Paste your Firebase Realtime Database URL between the quotes, for example:
+  // https://giftme-12345-default-rtdb.firebaseio.com
+  var DB_URL = 'https://giftme-7765a-default-rtdb.firebaseio.com';
   var $ = function(id){ return document.getElementById(id); };
   var items = [];
-  var blobId = null;
+  var pending = 0;
   var confirmId = null;
   var loaded = false;
   var queue = Promise.resolve();
@@ -201,25 +200,15 @@
     $('cDone').textContent = done.length;
   }
 
-  /* ---------- storage (jsonblob.com) ---------- */
-  function parseId(s){
-    s = (s || '').trim();
-    var m = s.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
-    if(m) return m[1].toLowerCase();
-    return /^[A-Za-z0-9_-]{8,}$/.test(s) ? s : null;
-  }
-  function remoteGet(){
-    return fetch(API + blobId, { headers:{ 'Accept':'application/json' }, cache:'no-store' }).then(function(r){
-      if(!r.ok) throw new Error('get ' + r.status);
+  /* ---------- storage (Firebase Realtime Database, REST) ---------- */
+  function endpoint(path){ return DB_URL.replace(/\/+$/, '') + '/giftme/' + path + '.json'; }
+  function req(method, path, body){
+    var opt = { method: method, cache: 'no-store' };
+    if(body !== undefined){ opt.headers = { 'Content-Type':'application/json' }; opt.body = JSON.stringify(body); }
+    return fetch(endpoint(path), opt).then(function(r){
+      if(!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
-    }).then(function(d){ return (d && Array.isArray(d.items)) ? d.items : []; });
-  }
-  function remotePut(list){
-    return fetch(API + blobId, {
-      method:'PUT',
-      headers:{ 'Content-Type':'application/json', 'Accept':'application/json' },
-      body: JSON.stringify({ items: list })
-    }).then(function(r){ if(!r.ok) throw new Error('put ' + r.status); });
+    });
   }
   function apply(list){
     items = list; loaded = true;
@@ -227,93 +216,60 @@
     render();
   }
   function refresh(){
-    if(!blobId) return Promise.resolve();
-    return remoteGet().then(function(list){
-      if(JSON.stringify(list) !== JSON.stringify(items)) apply(list);
-      else if(!loaded){ loaded = true; render(); }
+    if(!DB_URL || pending > 0) return Promise.resolve();
+    return req('GET', 'items').then(function(obj){
+      if(pending > 0) return;
+      var list = Object.keys(obj || {}).map(function(k){ var o = obj[k] || {}; o.id = k; return o; });
+      if(!loaded || JSON.stringify(list) !== JSON.stringify(items)) apply(list);
       setStatus('');
     }).catch(function(){ setStatus('Cannot reach the list right now. Showing the last saved copy.', 'err'); });
   }
-  /* read latest, change it, write back: keeps both phones' edits */
-  function mutate(fn){
-    if(!blobId) return;
-    queue = queue.then(function(){
-      return remoteGet().then(function(list){
-        var next = fn(list.slice());
-        apply(next);
-        return remotePut(next);
-      }).then(function(){ setStatus(''); })
-        .catch(function(){ setStatus('Could not save. Check your internet and try again.', 'err'); return refresh(); });
-    });
-    return queue;
+  function write(method, path, body){
+    pending++;
+    return req(method, path, body).then(function(){ setStatus(''); })
+      .catch(function(){ setStatus('Could not save. Check your internet and try again.', 'err'); })
+      .then(function(){ pending--; return refresh(); });
   }
   function toggle(id){
-    mutate(function(list){
-      list.forEach(function(i){ if(i.id === id){ i.given = !i.given; i.givenAt = i.given ? Date.now() : null; } });
-      return list;
-    });
+    if(!DB_URL) return;
+    var it = items.filter(function(i){ return i.id === id; })[0];
+    if(!it) return;
+    it.given = !it.given; it.givenAt = it.given ? Date.now() : null;
+    apply(items.slice());
+    write('PATCH', 'items/' + id, { given: it.given, givenAt: it.givenAt });
   }
   function remove(id){
-    mutate(function(list){ return list.filter(function(i){ return i.id !== id; }); });
+    if(!DB_URL) return;
+    apply(items.filter(function(i){ return i.id !== id; }));
+    write('DELETE', 'items/' + id);
   }
   function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
 
   $('addForm').addEventListener('submit', function(ev){
     ev.preventDefault();
-    if(!blobId){ setStatus('Setting up your list… try again in a moment.', 'warn'); return; }
+    if(!DB_URL){ setStatus('Not connected yet: the database address is missing in index.html.', 'warn'); return; }
     var title = $('title').value.trim();
     if(!title) return;
     var note = $('note').value.trim();
     $('title').value = ''; $('note').value = ''; $('title').focus();
-    mutate(function(list){
-      list.push({ id:newId(), title:title, note:note, given:false, givenAt:null, createdAt:Date.now() });
-      return list;
-    });
-  });
-
-  /* ---------- sharing ---------- */
-  function shareUrl(){ return location.origin + location.pathname + '?b=' + blobId; }
-  function connected(id){
-    blobId = id; lsSet('giftme_blob', id);
-    $('shareBtn').hidden = false;
-    history.replaceState(null, '', location.pathname);
-    var cached = lsGet('giftme_cache');
-    if(cached){ try{ items = JSON.parse(cached) || []; loaded = true; render(); }catch(e){} }
-    refresh();
-  }
-  function createList(){
-    return fetch(API, { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body: JSON.stringify({ items: [] }) })
-      .then(function(r){
-        if(!r.ok) throw new Error('create ' + r.status);
-        var id = parseId(r.headers.get('Location') || r.headers.get('X-jsonblob') || '');
-        if(!id) throw new Error('noid');
-        connected(id);
-      }).catch(function(){
-        setStatus('Could not set up your list. Check your internet and refresh the page.', 'err');
-      });
-  }
-  $('shareBtn').addEventListener('click', function(){
-    var url = shareUrl();
-    var ok = false;
-    try{ navigator.clipboard.writeText(url); ok = true; }catch(e){}
-    if(!ok){
-      var t = document.createElement('input'); t.value = url; document.body.appendChild(t); t.select();
-      try{ document.execCommand('copy'); ok = true; }catch(e){}
-      document.body.removeChild(t);
-    }
-    var b = $('shareBtn'); b.textContent = ok ? '✅ Link copied. Send it to her!' : url;
-    setTimeout(function(){ b.textContent = '🔗 Share with my wife'; }, 3500);
+    var id = newId();
+    var item = { title:title, note:note, given:false, givenAt:null, createdAt:Date.now() };
+    var shown = { id:id, title:title, note:note, given:false, givenAt:null, createdAt:item.createdAt };
+    apply(items.concat([shown]));
+    write('PUT', 'items/' + id, item);
   });
 
   /* ---------- start ---------- */
-  var q = null;
-  try{ q = new URLSearchParams(location.search).get('b'); }catch(e){}
-  var start = parseId(q) || parseId(lsGet('giftme_blob'));
-  if(start){ connected(start); }
-  else { render(); createList(); }
-
-  setInterval(function(){ if(!document.hidden) refresh(); }, 10000);
-  document.addEventListener('visibilitychange', function(){ if(!document.hidden) refresh(); });
+  var cached = lsGet('giftme_cache');
+  if(cached){ try{ items = JSON.parse(cached) || []; loaded = true; }catch(e){} }
+  render();
+  if(!DB_URL){
+    setStatus('Not connected yet: the database address is missing in index.html.', 'warn');
+  } else {
+    refresh();
+    setInterval(function(){ if(!document.hidden) refresh(); }, 8000);
+    document.addEventListener('visibilitychange', function(){ if(!document.hidden) refresh(); });
+  }
 })();
 </script>
 </body>
