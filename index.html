@@ -82,11 +82,9 @@
   .msg.warn{background:#fff1d6; color:#7a5200}
   .msg.err{background:#fde4e4; color:#9b1c1c}
   footer{text-align:center; color:var(--muted); font-size:13px; margin-top:40px}
-  .setup,.share{margin-top:14px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; display:grid; gap:10px}
-  .setup p{margin:0}
-  .setup details{color:var(--muted)}
-  .setup details input{margin-top:8px}
-  .share span{font-weight:700; font-size:14px}
+  .shareBtn{cursor:pointer; color:var(--ink); font-family:inherit}
+  .shareBtn:hover{border-color:var(--accent)}
+  .note a{color:var(--accent); font-weight:700; text-decoration:underline; overflow-wrap:anywhere}
   [hidden]{display:none !important}
 </style>
 </head>
@@ -98,6 +96,7 @@
     <div class="stats">
       <span class="pill">Still wished: <b id="cWish">0</b></span>
       <span class="pill">Given: <b id="cDone">0</b></span>
+      <button class="pill shareBtn" id="shareBtn" type="button" hidden>🔗 Share with my wife</button>
     </div>
   </header>
 
@@ -107,18 +106,7 @@
     <input type="text" id="note" class="full" placeholder="Note, size, colour or link (optional)" maxlength="300">
   </form>
   <div id="status" class="msg warn" hidden></div>
-  <div id="setup" class="setup" hidden>
-    <button class="btn" id="createBtn" type="button">Create our list</button>
-    <details><summary>Already have a list ID?</summary>
-      <input type="text" id="manualId" placeholder="Paste list link or ID">
-      <button class="btn" id="manualBtn" type="button" style="margin-top:8px">Connect</button>
-    </details>
-  </div>
-  <div id="shareBox" class="share" hidden>
-    <span>🔗 Private link for your wife:</span>
-    <input type="text" id="shareLink" readonly>
-    <button class="btn" id="copyBtn" type="button">Copy</button>
-  </div>
+
 
   <h2>🎁 Wish list</h2>
   <ul id="wishList"></ul>
@@ -155,6 +143,21 @@
 
   var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
+  function noteInto(el, text){
+    var re = /https?:\/\/[^\s]+/g, last = 0, m;
+    while((m = re.exec(text)) !== null){
+      if(m.index > last) el.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var a = document.createElement('a');
+      a.href = m[0]; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      var host = m[0];
+      try{ host = new URL(m[0]).hostname.replace(/^www\./,''); }catch(e){}
+      a.textContent = '🔗 ' + host;
+      el.appendChild(a);
+      last = m.index + m[0].length;
+    }
+    if(last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
+  }
+
   function row(it){
     var li = document.createElement('li');
     li.className = 'item' + (it.given ? ' done' : '');
@@ -166,7 +169,7 @@
     li.appendChild(tick);
     var txt = document.createElement('div'); txt.className = 'txt';
     var t = document.createElement('div'); t.className = 'title'; t.textContent = it.title || ''; txt.appendChild(t);
-    if(it.note){ var n = document.createElement('div'); n.className = 'note'; n.textContent = it.note; txt.appendChild(n); }
+    if(it.note){ var n = document.createElement('div'); n.className = 'note'; noteInto(n, it.note); txt.appendChild(n); }
     if(it.given && it.givenAt){ var w = document.createElement('div'); w.className = 'when'; w.textContent = 'Given ' + fmt(it.givenAt); txt.appendChild(w); }
     li.appendChild(txt);
     if(confirmId === it.id){
@@ -257,7 +260,7 @@
 
   $('addForm').addEventListener('submit', function(ev){
     ev.preventDefault();
-    if(!blobId){ setStatus('Create or connect your list first (below).', 'warn'); return; }
+    if(!blobId){ setStatus('Setting up your list… try again in a moment.', 'warn'); return; }
     var title = $('title').value.trim();
     if(!title) return;
     var note = $('note').value.trim();
@@ -268,55 +271,46 @@
     });
   });
 
-  /* ---------- setup / sharing ---------- */
-  function shareUrl(){
-    return location.origin + location.pathname + '?b=' + blobId;
-  }
+  /* ---------- sharing ---------- */
+  function shareUrl(){ return location.origin + location.pathname + '?b=' + blobId; }
   function connected(id){
     blobId = id; lsSet('giftme_blob', id);
-    $('setup').hidden = true;
-    $('shareLink').value = shareUrl();
-    $('shareBox').hidden = false;
+    $('shareBtn').hidden = false;
     history.replaceState(null, '', location.pathname);
     var cached = lsGet('giftme_cache');
     if(cached){ try{ items = JSON.parse(cached) || []; loaded = true; render(); }catch(e){} }
     refresh();
   }
-  $('createBtn').addEventListener('click', function(){
-    var b = $('createBtn'); b.disabled = true;
-    fetch(API, { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body: JSON.stringify({ items: [] }) })
+  function createList(){
+    return fetch(API, { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body: JSON.stringify({ items: [] }) })
       .then(function(r){
         if(!r.ok) throw new Error('create ' + r.status);
-        var loc = r.headers.get('Location') || r.headers.get('X-jsonblob') || '';
-        var id = parseId(loc);
+        var id = parseId(r.headers.get('Location') || r.headers.get('X-jsonblob') || '');
         if(!id) throw new Error('noid');
         connected(id);
-      }).catch(function(e){
-        setStatus(e && e.message === 'noid'
-          ? 'The list was created but the browser cannot read its ID. Open the "Already have a list ID?" box and follow the README (Option B).'
-          : 'Could not create the list. Check your internet and try again.', 'err');
-      }).then(function(){ b.disabled = false; });
+      }).catch(function(){
+        setStatus('Could not set up your list. Check your internet and refresh the page.', 'err');
+      });
+  }
+  $('shareBtn').addEventListener('click', function(){
+    var url = shareUrl();
+    var ok = false;
+    try{ navigator.clipboard.writeText(url); ok = true; }catch(e){}
+    if(!ok){
+      var t = document.createElement('input'); t.value = url; document.body.appendChild(t); t.select();
+      try{ document.execCommand('copy'); ok = true; }catch(e){}
+      document.body.removeChild(t);
+    }
+    var b = $('shareBtn'); b.textContent = ok ? '✅ Link copied. Send it to her!' : url;
+    setTimeout(function(){ b.textContent = '🔗 Share with my wife'; }, 3500);
   });
-  $('manualBtn').addEventListener('click', function(){
-    var id = parseId($('manualId').value);
-    if(!id){ setStatus('That does not look like a list link or ID.', 'err'); return; }
-    connected(id);
-  });
-  $('copyBtn').addEventListener('click', function(){
-    var inp = $('shareLink');
-    inp.select();
-    try{ navigator.clipboard.writeText(inp.value); }catch(e){ try{ document.execCommand('copy'); }catch(_){} }
-    $('copyBtn').textContent = 'Copied!';
-    setTimeout(function(){ $('copyBtn').textContent = 'Copy'; }, 1500);
-  });
-  $('shareLink').addEventListener('focus', function(){ this.select(); });
 
   /* ---------- start ---------- */
   var q = null;
   try{ q = new URLSearchParams(location.search).get('b'); }catch(e){}
   var start = parseId(q) || parseId(lsGet('giftme_blob'));
   if(start){ connected(start); }
-  else { $('setup').hidden = false; render(); }
+  else { render(); createList(); }
 
   setInterval(function(){ if(!document.hidden) refresh(); }, 10000);
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) refresh(); });
