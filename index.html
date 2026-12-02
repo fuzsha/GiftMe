@@ -4,26 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gift Me!!</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#fff7f3; --card:#ffffff; --ink:#3a2530; --muted:#8c7580; --line:#f0dfe0;
-    --accent:#e0446a; --accent-2:#ff8a5c; --ok:#2f9e6e; --ok-bg:#e8f6ef;
+    --bg:#eef8fd; --card:#ffffff; --ink:#17384a; --muted:#5f8496; --line:#cfe8f3;
+    --accent:#2fa4e7; --accent-2:#2e8b6a; --ok:#2e8b57; --ok-bg:#e1f4ea;
   }
   @media (prefers-color-scheme: dark){
-    :root{ --bg:#1d1318; --card:#291b22; --ink:#fbeaee; --muted:#b79aa5; --line:#41292f; --ok-bg:#183328; }
+    :root{ --bg:#0f2230; --card:#16303f; --ink:#e6f6fd; --muted:#8fb6c8; --line:#22495c; --ok-bg:#14382c; }
   }
   *{box-sizing:border-box}
   html,body{margin:0}
   body{
     background:radial-gradient(1200px 500px at 50% -120px, color-mix(in srgb,var(--accent) 16%, transparent), transparent), var(--bg);
-    color:var(--ink); font-family:'Nunito',system-ui,sans-serif; min-height:100vh;
+    color:var(--ink); font-family:'Lucida Handwriting','Lucida Calligraphy','Segoe Script','Brush Script MT',cursive; min-height:100vh;
   }
   .wrap{max-width:640px; margin:0 auto; padding:36px 18px 80px}
   header{text-align:center; margin-bottom:26px}
   h1{
-    font-family:'Fraunces',Georgia,serif; font-weight:800; font-size:clamp(40px,10vw,60px); margin:0; line-height:1;
+    font-family:'Lucida Handwriting','Lucida Calligraphy','Segoe Script','Brush Script MT',cursive; font-weight:400; font-size:clamp(34px,9vw,52px); margin:0; line-height:1.25;
     background:linear-gradient(90deg,var(--accent),var(--accent-2)); -webkit-background-clip:text; background-clip:text; color:transparent;
   }
   .sub{color:var(--muted); margin:10px 0 0; font-weight:600}
@@ -33,7 +31,7 @@
 
   form.add{
     display:grid; grid-template-columns:1fr auto; gap:10px; background:var(--card);
-    border:1px solid var(--line); border-radius:18px; padding:14px; box-shadow:0 6px 24px rgba(224,68,106,.07);
+    border:1px solid var(--line); border-radius:18px; padding:14px; box-shadow:0 6px 24px rgba(47,164,231,.12);
   }
   form.add .full{grid-column:1 / -1}
   input[type=text]{
@@ -50,7 +48,7 @@
   .btn:active{transform:scale(.97)}
   .btn[disabled]{opacity:.5; cursor:default}
 
-  h2{font-family:'Fraunces',Georgia,serif; font-size:20px; margin:30px 4px 10px; display:flex; align-items:center; gap:8px}
+  h2{font-family:'Lucida Handwriting','Lucida Calligraphy','Segoe Script','Brush Script MT',cursive; font-size:20px; margin:30px 4px 10px; display:flex; align-items:center; gap:8px}
   ul{list-style:none; margin:0; padding:0; display:grid; gap:10px}
   li.item{
     display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--line);
@@ -77,12 +75,12 @@
   .del:hover{background:color-mix(in srgb,var(--accent) 12%, transparent); color:var(--accent)}
   .confirm{display:flex; gap:6px; flex:none}
   .confirm button{border:0; border-radius:10px; padding:7px 11px; font-weight:800; font-size:13px}
-  .yes{background:var(--accent); color:#fff}
+  .yes{background:#d64545; color:#fff}
   .no{background:var(--line); color:var(--ink)}
   .empty{text-align:center; color:var(--muted); padding:22px; border:2px dashed var(--line); border-radius:16px}
   .msg{margin-top:14px; padding:10px 14px; border-radius:12px; font-size:14px; font-weight:700; text-align:center}
   .msg.warn{background:#fff1d6; color:#7a5200}
-  .msg.err{background:#ffe1e6; color:#9b1c36}
+  .msg.err{background:#fde4e4; color:#9b1c1c}
   footer{text-align:center; color:var(--muted); font-size:13px; margin-top:40px}
   .setup,.share{margin-top:14px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; display:grid; gap:10px}
   .setup p{margin:0}
@@ -110,7 +108,6 @@
   </form>
   <div id="status" class="msg warn" hidden></div>
   <div id="setup" class="setup" hidden>
-    <p><b>First time here?</b> Create your shared list. After that you will get a private link to send to your wife.</p>
     <button class="btn" id="createBtn" type="button">Create our list</button>
     <details><summary>Already have a list ID?</summary>
       <input type="text" id="manualId" placeholder="Paste list link or ID">
